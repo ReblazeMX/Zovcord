@@ -296,7 +296,9 @@ internal class NativeSession(
             service.stopForeground(true)
             service.stopSelf()
         } finally {
-            Process.killProcess(Process.myPid())
+            // Let AMS process stopSelf before the process dies, otherwise it
+            // treats the death as a crash and restarts the service in a loop.
+            handler.postDelayed({ Process.killProcess(Process.myPid()) }, 300)
         }
     }
 }

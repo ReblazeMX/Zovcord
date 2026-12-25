@@ -7,7 +7,7 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
 import io.github.romanvht.byedpi.data.Mode
 
-private const val DEFAULT_CMD_ARGS = "-o1 -a1 -r-5+se -b 262144"
+private const val DEFAULT_CMD_ARGS = "-d1+s -r6 -a1 -b 262144"
 
 val PreferenceFragmentCompat.sharedPreferences
     get() = preferenceScreen.sharedPreferences

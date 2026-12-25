@@ -7,4 +7,10 @@
     <string name="bypass_load_failed_title">Discord failed to load</string>
     <string name="bypass_load_failed_message">If your connection blocks Discord, enable the DPI bypass and retry. It works before login and covers registration too.</string>
     <string name="bypass_enable_retry">Enable bypass &amp; retry</string>
+    <string name="test_region">Region / ISP</string>
+    <string name="test_region_summary">Strategy set used by the picker and auto-probe</string>
+    <string name="bypass_auto_strategy">Auto-pick strategy on problems</string>
+    <string name="bypass_auto_strategy_summary">If Discord loads slowly or fails, quickly test region strategies and apply the best one</string>
+    <string name="auto_strategy_applied">Auto-picked strategy: %1$s</string>
+    <string name="auto_strategy_started">Connection problems: auto-picking a strategy…</string>
 </resources>

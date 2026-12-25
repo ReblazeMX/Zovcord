@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="region_entries">
+        <item>Auto</item>
+        <item>Russia</item>
+        <item>Ukraine</item>
+        <item>Belarus</item>
+        <item>Kazakhstan</item>
+        <item>Iran / TTL-based DPI</item>
+        <item>Universal (full list)</item>
+    </array>
+    <array name="region_values">
+        <item>auto</item>
+        <item>ru</item>
+        <item>ua</item>
+        <item>by</item>
+        <item>kz</item>
+        <item>ir</item>
+        <item>generic</item>
+    </array>
+</resources>

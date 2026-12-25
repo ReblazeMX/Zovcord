@@ -42,6 +42,12 @@ public class MainActivity extends Activity {
     private boolean lastBypassState = false;
     private android.webkit.PermissionRequest pendingWebRequest;
     private String[] pendingWebResources;
+    private final android.content.BroadcastReceiver bypassReloadReceiver = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context context, Intent intent) {
+            if (wv != null) wv.reload();
+        }
+    };
 
     public ValueCallback<Uri[]> filePathCallback;
 
@@ -112,6 +118,18 @@ public class MainActivity extends Activity {
             lastBypassState = bypassState;
             if (wv != null) wv.reload();
         }
+
+        androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                bypassReloadReceiver,
+                new android.content.IntentFilter(io.github.romanvht.byedpi.receiver.AutoStrategyReceiver.RELOAD_ACTION),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    @Override
+    protected void onPause() {
+        unregisterReceiver(bypassReloadReceiver);
+        super.onPause();
     }
 
     @Override

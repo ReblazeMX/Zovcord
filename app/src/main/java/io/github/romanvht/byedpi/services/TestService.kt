@@ -41,6 +41,10 @@ class TestService : Service() {
         private const val NOTIFICATION_ID = 4
         private const val EXTRA_COMMANDS = "test_commands"
         private const val EXTRA_APPEND_RESULTS = "test_append_results"
+        private const val EXTRA_AUTO = "test_auto"
+        private const val EXTRA_REGION = "test_region"
+        const val AUTO_RESULT_ACTION = "io.github.romanvht.byedpi.AUTO_RESULT"
+        const val EXTRA_AUTO_COMMAND = "auto_command"
         private val mutableState = MutableStateFlow(TestState())
         private val resultsLock = Any()
         private val gson = Gson()
@@ -48,7 +52,13 @@ class TestService : Service() {
         val isRunning: Boolean
             get() = state.value.isRunning
 
-        fun start(context: Context, commands: List<String>? = null, appendResults: Boolean = false) {
+        fun start(
+            context: Context,
+            commands: List<String>? = null,
+            appendResults: Boolean = false,
+            auto: Boolean = false,
+            region: String = "auto",
+        ) {
             if (isRunning) return
             ServiceManager.refresh(context)
             val previous = state.value
@@ -64,11 +74,28 @@ class TestService : Service() {
                 val intent = Intent(context, TestService::class.java).setAction(START_ACTION)
                 if (commands != null) intent.putStringArrayListExtra(EXTRA_COMMANDS, ArrayList(commands))
                 intent.putExtra(EXTRA_APPEND_RESULTS, appendResults)
+                intent.putExtra(EXTRA_AUTO, auto)
+                intent.putExtra(EXTRA_REGION, region)
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
                 mutableState.value = previous.copy(failed = true)
                 Log.e(TAG, "Failed to start proxy tests", e)
             }
+        }
+
+        fun startAuto(context: Context) {
+            start(
+                context,
+                auto = true,
+                region = context.getPreferences().getStringNotNull("byedpi_proxytest_region", "auto"),
+            )
+        }
+
+        fun strategyAsset(region: String, auto: Boolean): String = when {
+            auto && region == "auto" -> "proxytest_strategies_auto.list"
+            region == "auto" || region == "generic" -> "proxytest_strategies.list"
+            region == "ir" -> "proxytest_strategies_ttl.list"
+            else -> "proxytest_strategies_tspu.list"
         }
 
         fun stop() {
@@ -146,6 +173,8 @@ class TestService : Service() {
                         startTesting(
                             intent.getStringArrayListExtra(EXTRA_COMMANDS),
                             intent.getBooleanExtra(EXTRA_APPEND_RESULTS, false),
+                            intent.getBooleanExtra(EXTRA_AUTO, false),
+                            intent.getStringExtra(EXTRA_REGION) ?: "auto",
                         )
                     }
                 } catch (e: Exception) {
@@ -174,7 +203,7 @@ class TestService : Service() {
         super.onDestroy()
     }
 
-    private fun startTesting(commands: List<String>?, appendResults: Boolean) {
+    private fun startTesting(commands: List<String>?, appendResults: Boolean, auto: Boolean, region: String) {
         val previous = state.value.copy(isRunning = false, isStopping = false)
         testJob = scope.launch(start = CoroutineStart.LAZY) {
             val testingJob = coroutineContext.job
@@ -196,7 +225,7 @@ class TestService : Service() {
                 if (state.value.isStopping) {
                     throw CancellationException("Proxy test stopped")
                 }
-                val options = withContext(Dispatchers.IO) { loadSettings(commands) }
+                val options = withContext(Dispatchers.IO) { loadSettings(commands, auto, region) }
                 settings = options
                 if (options.sites.isEmpty()) {
                     Toast.makeText(this@TestService, R.string.test_settings_domain_empty, Toast.LENGTH_LONG).show()
@@ -224,7 +253,7 @@ class TestService : Service() {
                     }
                     strategy.isCompleted = true
                     publish(strategies)
-                    if (!appendResults) saveResults(strategies)
+                    if (!appendResults && !auto) saveResults(strategies)
                     stopEngine()
                     currentStrategy = null
                     if (!appendResults || index < strategies.lastIndex) delay(options.delaySec * 500L)
@@ -249,7 +278,7 @@ class TestService : Service() {
                     stopEngine()
                     val resultsToSave = if (appendResults) strategies.filter { it.isCompleted } else strategies
                     var savedResults: List<StrategyResult>? = null
-                    if (prepared) {
+                    if (prepared && !auto) {
                         try {
                             if (!appendResults || resultsToSave.isNotEmpty()) {
                                 savedResults = saveResults(resultsToSave, appendResults)
@@ -259,6 +288,17 @@ class TestService : Service() {
                             failed = true
                         }
                         getPreferences().edit(commit = true) { putBoolean("is_test_running", false) }
+                    }
+                    if (auto) {
+                        val best = strategies.sortedWith(StrategyResult.ORDER)
+                            .firstOrNull { it.isCompleted && it.successCount > 0 }
+                        if (best != null) {
+                            sendBroadcast(
+                                Intent(AUTO_RESULT_ACTION)
+                                    .setPackage(packageName)
+                                    .putExtra(EXTRA_AUTO_COMMAND, best.command)
+                            )
+                        }
                     }
                     testJob = null
                     @Suppress("DEPRECATION")
@@ -356,24 +396,29 @@ class TestService : Service() {
         }
     }
 
-    private fun loadSettings(requestedCommands: List<String>?): TestSettings {
+    private fun loadSettings(requestedCommands: List<String>?, auto: Boolean, region: String): TestSettings {
         val prefs = getPreferences()
         val commands = requestedCommands ?: run {
-            val userCommands = prefs.getBoolean("byedpi_proxytest_usercommands", false)
+            val userCommands = !auto && prefs.getBoolean("byedpi_proxytest_usercommands", false)
             val sniValue = prefs.getStringNotNull("byedpi_proxytest_sni", "google.com")
             val content = if (userCommands) prefs.getStringNotNull("byedpi_proxytest_commands", "")
-            else assets.open("proxytest_strategies.list").bufferedReader().use { it.readText() }
+            else assets.open(strategyAsset(region, auto)).bufferedReader().use { it.readText() }
             content.replace("{sni}", "\"${sniValue}\"").lines().map { it.trim() }.filter { it.isNotEmpty() }
         }
         val host = prefs.getStringNotNull("byedpi_proxy_ip", "127.0.0.1")
         val port = prefs.getIntStringNotNull("byedpi_proxy_port", 1080)
-        val delaySec = prefs.getIntStringNotNull("byedpi_proxytest_delay", 1).coerceAtLeast(0)
-        val requestsCount = prefs.getIntStringNotNull("byedpi_proxytest_requests", 1).coerceAtLeast(1)
-        val requestTimeout = prefs.getLongStringNotNull("byedpi_proxytest_timeout", 5).coerceAtLeast(1)
+        val delaySec = if (auto) 0 else prefs.getIntStringNotNull("byedpi_proxytest_delay", 1).coerceAtLeast(0)
+        val requestsCount = if (auto) 1 else prefs.getIntStringNotNull("byedpi_proxytest_requests", 1).coerceAtLeast(1)
+        val requestTimeout = if (auto) 3L else prefs.getLongStringNotNull("byedpi_proxytest_timeout", 5).coerceAtLeast(1)
         val requestLimit = prefs.getIntStringNotNull("byedpi_proxytest_limit", 20).coerceAtLeast(1)
-        DomainListUtils.syncLists(this)
-        return TestSettings(DomainListUtils.getActiveDomains(this).toList(), commands, host, port,
-            delaySec, requestsCount, requestTimeout, requestLimit)
+        val sites = if (auto) {
+            assets.open("proxytest_discord_core.sites").bufferedReader().use { it.readLines() }
+                .map { it.trim() }.filter { it.isNotEmpty() }
+        } else {
+            DomainListUtils.syncLists(this)
+            DomainListUtils.getActiveDomains(this).toList()
+        }
+        return TestSettings(sites, commands, host, port, delaySec, requestsCount, requestTimeout, requestLimit)
     }
 
     private fun resetStrategyResult(strategy: StrategyResult, settings: TestSettings) {

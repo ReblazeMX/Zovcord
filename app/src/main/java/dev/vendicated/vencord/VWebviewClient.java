@@ -69,11 +69,19 @@ public class VWebviewClient extends WebViewClient {
     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
         var path = req.getUrl().getPath();
         if (req.isForMainFrame() || (path != null && path.endsWith(".css"))) {
+            long start = android.os.SystemClock.elapsedRealtime();
             try {
-                return doFetch(req);
+                var resp = doFetch(req);
+                if (req.isForMainFrame()) {
+                    io.github.romanvht.byedpi.utility.AutoStrategy.INSTANCE
+                            .onFetchFinished(activity, android.os.SystemClock.elapsedRealtime() - start, false);
+                }
+                return resp;
             } catch (Exception ex) {
                 Logger.e("Error during shouldInterceptRequest", ex);
                 if (req.isForMainFrame()) {
+                    io.github.romanvht.byedpi.utility.AutoStrategy.INSTANCE
+                            .onFetchFinished(activity, android.os.SystemClock.elapsedRealtime() - start, true);
                     activity.onMainFrameError();
                 }
             }

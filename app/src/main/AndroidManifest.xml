@@ -101,6 +101,14 @@
         <receiver
             android:name="io.github.romanvht.byedpi.receiver.ServiceActionReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name="io.github.romanvht.byedpi.receiver.AutoStrategyReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="io.github.romanvht.byedpi.AUTO_RESULT" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

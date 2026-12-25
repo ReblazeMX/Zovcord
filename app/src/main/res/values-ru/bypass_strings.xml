@@ -7,4 +7,10 @@
     <string name="bypass_load_failed_title">Discord не загрузился</string>
     <string name="bypass_load_failed_message">Если провайдер блокирует Discord, включите обход DPI и повторите попытку. Обход работает до входа в аккаунт и покрывает регистрацию.</string>
     <string name="bypass_enable_retry">Включить обход и повторить</string>
+    <string name="test_region">Регион / провайдер</string>
+    <string name="test_region_summary">Набор стратегий для подборщика и автоподбора</string>
+    <string name="bypass_auto_strategy">Автоподбор стратегии при проблемах</string>
+    <string name="bypass_auto_strategy_summary">Если Discord грузится медленно или не грузится — быстро проверить стратегии региона и применить лучшую</string>
+    <string name="auto_strategy_applied">Подобрана стратегия: %1$s</string>
+    <string name="auto_strategy_started">Проблемы с загрузкой: подбираю стратегию…</string>
 </resources>

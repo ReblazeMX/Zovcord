@@ -3,6 +3,8 @@ package dev.vendicated.vencord;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import androidx.preference.PreferenceManager;
+
 import java.util.regex.Pattern;
 
 public class VendroidSettings {
@@ -22,7 +24,10 @@ public class VendroidSettings {
     }
 
     public static boolean isDesktopUiEnabled(Context ctx) {
-        return prefs(ctx).getBoolean(KEY_DESKTOP_UI, false);
+        // Discord web only allows voice chat from desktop browsers, so large
+        // screens (tablets, emulators) default to the desktop UA/layout.
+        var defaultDesktop = ctx.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+        return prefs(ctx).getBoolean(KEY_DESKTOP_UI, defaultDesktop);
     }
 
     public static void setDesktopUiEnabled(Context ctx, boolean enabled) {
@@ -51,6 +56,16 @@ public class VendroidSettings {
 
     public static void setBranch(Context ctx, String branch) {
         prefs(ctx).edit().putString(KEY_BRANCH, branch).apply();
+    }
+
+    // Stored in the default shared preferences, same store the bypass
+    // settings screen (SwitchPreference "bypass_enabled") writes to.
+    public static boolean isBypassEnabled(Context ctx) {
+        return PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("bypass_enabled", false);
+    }
+
+    public static void setBypassEnabled(Context ctx, boolean enabled) {
+        PreferenceManager.getDefaultSharedPreferences(ctx).edit().putBoolean("bypass_enabled", enabled).apply();
     }
 
     public static String desktopUserAgent(String currentUserAgent) {

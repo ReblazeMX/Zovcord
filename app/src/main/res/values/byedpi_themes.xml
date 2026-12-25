@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Vendroid.Bypass" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#5865F2</item>
+        <item name="colorPrimaryVariant">#4752C4</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+
+        <item name="colorSecondary">#5865F2</item>
+        <item name="colorSecondaryVariant">#4752C4</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+
+        <item name="android:statusBarColor">#4752C4</item>
+
+        <item name="materialCardViewStyle">@style/SmallShadowCard</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
+        <item name="alertDialogTheme">@style/CustomAlertDialog</item>
+    </style>
+
+    <style name="AppToolbar" parent="Widget.MaterialComponents.Toolbar.Primary" />
+
+    <style name="SmallShadowCard" parent="Widget.MaterialComponents.CardView">
+        <item name="cardElevation">1dp</item>
+    </style>
+
+    <style name="CustomAlertDialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert" />
+</resources>

@@ -1,13 +1,68 @@
-# Vendroid
+# Zovcord
 
-Vendroid is a custom Discord client for Android that uses the same Discord web app as desktop.
+Discord-клиент для Android со встроенным обходом DPI-блокировок.
 
-Discord's web site is pretty bad and slow on mobile, so you should probably use a [proper mobile mod](https://vencord.dev/support/#Is-there-a-mobile-version-of-Vencord?) instead
+Zovcord — это объединение двух open-source проектов в одном APK:
 
-| | |
-|:--:|:--:|
-|![image](https://github.com/Vencord/Vendroid/assets/45497981/e6464167-78b1-4f38-8e96-bb355ea5bbc3)|![image](https://github.com/Vencord/Vendroid/assets/45497981/3f6b278e-f18d-4cae-964f-f357f06ca2bd)|
+- **[Vendroid](https://github.com/Vencord/Vendroid)** — клиент Discord на WebView с модами [Vencord](https://vencord.dev);
+- **[ByeByeDPI](https://github.com/romanvht/ByeByeDPI)** — обход DPI на нативном ядре [ciadpi](https://github.com/hufrea/byedpi) и туннеле [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel).
 
-## Download
+Обход работает **до входа в аккаунт**: регистрация и загрузка Discord возможны даже в сетях, где Discord заблокирован провайдером.
 
-Visit the [latest release](https://github.com/Vencord/Vendroid/releases/latest), grab the apk and install it
+## Возможности
+
+- **Обход DPI только для самого приложения.** VPN-туннель перехватывает исключительно трафик Zovcord (`addAllowedApplication(packageName)`); остальные приложения устройства не затрагиваются.
+- **Поддержка UDP / WebRTC** — голосовые каналы Discord работают через туннель (в десктоп-раскладке, см. ниже).
+- **Автозапуск и жизненный цикл.** При включённом тумблере обход стартует вместе с приложением (с запросом VPN-разрешения при необходимости) и корректно останавливается при выключении тумблера или полном закрытии приложения.
+- **Настройки обхода внутри клиента:** главный тумблер, DNS, IPv6, режим командной строки ciadpi, IP/порт прокси, редактор стратегий (split/disorder/fake/OOB, TLS record, UDP-десинк и др.).
+- **Автоподбор стратегий.** Встроенный тестер проверяет набор стратегий через локальный прокси и показывает результат по доменам; лучшую можно применить в один тап. Есть история стратегий с закреплением.
+- **Защита от «курицы и яйца».** Если Discord не грузится из-за блокировки, нативный диалог предлагает «Включить обход и повторить»; настройки обхода также доступны ярлыком на иконке приложения — без загрузки Discord.
+- **Десктоп-раскладка на больших экранах** (планшеты, эмуляторы): Discord web пускает в голос только десктоп-браузеры, поэтому на экранах ≥600dp включается desktop UA; запрошенные микрофон/камера выдаются WebView через системный диалог.
+- Всё остальное из Vendroid: ветки Discord (stable/ptb/canary), автообновление Vencord, десктоп-UI по тумблеру, загрузка файлов и т.д.
+
+## Как это работает
+
+- Нативное ядро `ciadpi` (C, CMake) и `hev-socks5-tunnel` (ndk-build) собираются в `libbyedpi.so` / `libhev-socks5-tunnel.so` для `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`.
+- VPN-сервис и прокси живут в отдельном процессе `:native`: нативный код одноразовый на процесс, поэтому остановка завершает процесс целиком.
+- **Защита от петли маршрутизации:** так как туннель разрешает только свой пакет, исходящие сокеты ciadpi защищаются через `VpnService.protect()` (JNI-хук `socket_mod` → `ByeDpiProxy.protectFd`), иначе трафик прокси заворачивался бы обратно в туннель.
+- **DNS через туннель:** системный резолвер (netd) ходит мимо per-app VPN, и его запросы к заблокированным доменам дропаются DPI. Поэтому запросы main frame резолвятся собственным DNS-клиентом через туннель (`TunnelDns`), а загрузка идёт через SOCKS5 + TLS с корректным SNI и снятием CSP для инъекции Vencord.
+- Первая навигация откладывается до готовности SOCKS-порта, чтобы Chromium не уходил в длинные backoff-ретраи.
+
+## Сборка
+
+Требования:
+
+- JDK 17+
+- Android SDK: compileSdk 36, build-tools 36.x
+- Android NDK **28.2.13676358**
+- CMake **3.22.1**
+
+Kotlin подключён встроенной поддержкой Kotlin в AGP 9.1 (отдельный плагин не нужен).
+
+```bash
+./gradlew assembleDebug      # сборка APK (нативная часть собирается автоматически)
+./gradlew installDebug       # установка на подключённое устройство/эмулятор
+```
+
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
+Релизный вариант (`assembleRelease`) в репозитории не подписан — настройте свой signing config перед публикацией.
+
+## Использование
+
+1. Установите APK и откройте приложение.
+2. Если Discord заблокирован и не грузится — нажмите **«Включить обход и повторить»** в диалоге либо включите тумблер **«Обход DPI»**: долгое нажатие на иконку приложения → «Настройки обхода», или Discord → настройки → Vendroid → «DPI Bypass Settings».
+3. Подтвердите системный VPN-запрос. Страница перезагрузится через туннель.
+4. Подберите стратегию под своего провайдера: Настройки обхода → **«Подбор стратегий»** → «Начать проверку», затем примените лучшую. Дефолтная стратегия: `-o1 -a1 -r-5+se -b 262144`.
+5. Для голосовых каналов на больших экранах используется десктоп-раскладка; на телефоне голос в Discord web недоступен самим Discord (ограничение веб-клиента, не обхода).
+
+## Лицензии и благодарности
+
+Проект распространяется под **GPL-3.0** (производная работа GPL-компонентов):
+
+- Vendroid — GPL-3.0, © Vencord contributors
+- ByeByeDPI — GPL-3.0, © romanvht
+- ciadpi (byedpi) — MIT, © hufrea
+- hev-socks5-tunnel — MIT, © hev
+- Vencord — GPL-3.0
+
+Исходные тексты ciadpi и hev-socks5-tunnel включены в репозиторий (`app/src/main/cpp`, `app/src/main/jni`) с сохранением их лицензий.

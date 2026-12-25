@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bypass_toggle">Обход DPI</string>
+    <string name="bypass_toggle_summary">Пропускать трафик Vendroid через локальный туннель ByeDPI (только это приложение)</string>
+    <string name="bypass_settings_title">Настройки обхода DPI</string>
+    <string name="open_bypass_settings">Настройки обхода</string>
+    <string name="bypass_load_failed_title">Discord не загрузился</string>
+    <string name="bypass_load_failed_message">Если провайдер блокирует Discord, включите обход DPI и повторите попытку. Обход работает до входа в аккаунт и покрывает регистрацию.</string>
+    <string name="bypass_enable_retry">Включить обход и повторить</string>
+</resources>

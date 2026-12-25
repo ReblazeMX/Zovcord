@@ -35,6 +35,39 @@ public class VChromeClient extends WebChromeClient {
     }
 
     @Override
+    public void onPermissionRequest(PermissionRequest request) {
+        var wanted = new java.util.ArrayList<String>();
+        for (String resource : request.getResources()) {
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)
+                    || PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                wanted.add(resource);
+            }
+        }
+        if (wanted.isEmpty()) {
+            request.deny();
+            return;
+        }
+
+        var missing = new java.util.ArrayList<String>();
+        if (wanted.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                && activity.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            missing.add(android.Manifest.permission.RECORD_AUDIO);
+        }
+        if (wanted.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                && activity.checkSelfPermission(android.Manifest.permission.CAMERA)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            missing.add(android.Manifest.permission.CAMERA);
+        }
+
+        if (missing.isEmpty()) {
+            request.grant(wanted.toArray(new String[0]));
+        } else {
+            activity.requestWebPermissions(request, wanted.toArray(new String[0]), missing.toArray(new String[0]));
+        }
+    }
+
+    @Override
     public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
         if (activity.filePathCallback != null)
             activity.filePathCallback.onReceiveValue(null);

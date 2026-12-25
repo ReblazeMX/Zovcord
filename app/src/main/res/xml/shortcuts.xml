@@ -11,4 +11,15 @@
             android:targetPackage="dev.vendicated.vencord"
             android:targetClass="dev.vendicated.vencord.UpdaterActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="bypass_settings"
+        android:enabled="true"
+        android:icon="@drawable/ic_vpn_key"
+        android:shortcutShortLabel="@string/open_bypass_settings"
+        android:shortcutLongLabel="@string/bypass_settings_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="dev.vendicated.vencord"
+            android:targetClass="io.github.romanvht.byedpi.activities.BypassSettingsActivity" />
+    </shortcut>
 </shortcuts>

@@ -30,6 +30,11 @@
                 Button,
                 { onClick: () => VendroidNative.openVencordUpdater() },
                 "Open Updater"
+            ),
+            React.createElement(
+                Button,
+                { onClick: () => VendroidNative.openBypassSettings() },
+                "DPI Bypass Settings"
             )
         );
     }

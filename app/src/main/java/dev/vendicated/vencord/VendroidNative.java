@@ -1,7 +1,10 @@
 package dev.vendicated.vencord;
 
+import android.content.Intent;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+
+import io.github.romanvht.byedpi.activities.BypassSettingsActivity;
 
 public class VendroidNative {
     private final WebView wv;
@@ -31,6 +34,12 @@ public class VendroidNative {
     @JavascriptInterface
     public void openVencordUpdater() {
         activity.runOnUiThread(activity::openUpdaterDialog);
+    }
+
+    @JavascriptInterface
+    public void openBypassSettings() {
+        activity.runOnUiThread(() ->
+                activity.startActivity(new Intent(activity, BypassSettingsActivity.class)));
     }
 
     @JavascriptInterface

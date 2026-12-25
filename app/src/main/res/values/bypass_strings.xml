@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bypass_toggle">DPI bypass</string>
+    <string name="bypass_toggle_summary">Route Vendroid traffic through a local ByeDPI tunnel (this app only)</string>
+    <string name="bypass_settings_title">DPI bypass settings</string>
+    <string name="open_bypass_settings">Bypass settings</string>
+    <string name="bypass_load_failed_title">Discord failed to load</string>
+    <string name="bypass_load_failed_message">If your connection blocks Discord, enable the DPI bypass and retry. It works before login and covers registration too.</string>
+    <string name="bypass_enable_retry">Enable bypass &amp; retry</string>
+</resources>
